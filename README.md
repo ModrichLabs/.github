@@ -32,7 +32,7 @@ Tool versions live in [`mise.toml`](mise.toml).
 ```sh
 mise install
 mise exec -- bats test/
-mise exec -- shellcheck scripts/apply test/bin/gh
+mise exec -- shellcheck scripts/apply test/bin/gh test/apply.bats
 mise exec -- actionlint
 ```
 

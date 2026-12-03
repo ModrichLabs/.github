@@ -120,8 +120,10 @@ A required check that never reports blocks every PR, so follow this order:
 5. If the repo has its own `CONTRIBUTING.md`, add the commit-signing note to it;
    a repo's own file replaces [the default](CONTRIBUTING.md).
 
-Run `scripts/apply` again whenever the standard changes, or to put back a
-setting someone changed by hand.
+Run `scripts/apply` again whenever the standard changes, to put back a setting
+someone changed by hand, or after a run that stopped partway. It applies the
+merge and Actions settings before the ruleset, so a partial run never leaves a
+repo where no merge method works.
 
 ## Break glass
 
@@ -129,7 +131,8 @@ With no bypass, a broken CodeQL run or a missing `ci` check blocks every merge.
 To recover, as an admin:
 
 ```sh
-gh api repos/OWNER/REPO/rulesets --jq '.[] | select(.name == "default-branch") | .id'
+gh api --paginate repos/OWNER/REPO/rulesets \
+  --jq '.[] | select(.name == "default-branch" and .source_type == "Repository") | .id'
 gh api -X PUT repos/OWNER/REPO/rulesets/ID -f enforcement=disabled
 # fix the cause, then:
 scripts/apply OWNER/REPO

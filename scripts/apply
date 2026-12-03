@@ -20,13 +20,33 @@ ruleset_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/rulesets/default-
 name="$(jq -r .name "$ruleset_file")"
 
 info="$(gh api "repos/$repo")"
-[[ "$(jq -r .visibility <<<"$info")" == public ]] || die "$repo is not public; the standard covers public repos only"
-[[ "$(jq -r .fork <<<"$info")" == false ]] || die "$repo is a fork; forks stay out of the standard"
+visibility="$(jq -r .visibility <<<"$info")"
+[[ "$visibility" == public ]] || die "$repo has visibility $visibility; the standard covers public repos only"
+[[ "$(jq -r .fork <<<"$info")" == false ]] || die "$repo forks another repo; forks stay out of the standard"
+
+# Settings first: the ruleset allows only merge commits, so a run that stopped
+# after the ruleset could otherwise leave no merge method that works.
+gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON'
+{"allow_merge_commit": true, "allow_squash_merge": false, "allow_rebase_merge": false, "delete_branch_on_merge": true}
+JSON
+gh api -X PUT "repos/$repo/actions/permissions/workflow" --input - >/dev/null <<'JSON'
+{"default_workflow_permissions": "read", "can_approve_pull_request_reviews": false}
+JSON
+actions="$(gh api "repos/$repo/actions/permissions")"
+if [[ "$(jq -r .enabled <<<"$actions")" == true ]]; then
+  # Send the repo's own policy back unchanged, adding only SHA pinning.
+  jq '{enabled, allowed_actions, sha_pinning_required: true}' <<<"$actions" |
+    gh api -X PUT "repos/$repo/actions/permissions" --input - >/dev/null
+else
+  warn "Actions stay switched off for $repo; SHA pinning not set"
+fi
+echo "Applied merge and Actions settings to $repo"
 
 body="$(cat "$ruleset_file")"
-languages="$(gh api "repos/$repo/code-scanning/default-setup" | jq '.languages // [] | length')"
-if ((languages == 0)); then
-  warn "CodeQL default setup reports no languages for $repo; leaving out the code_scanning rule. Re-run once CodeQL analyses the repo."
+codeql="$(gh api "repos/$repo/code-scanning/default-setup" |
+  jq '.state == "configured" and (.languages // [] | length > 0)')"
+if [[ "$codeql" != true ]]; then
+  warn "CodeQL default setup has not analysed $repo; leaving out the code_scanning rule. Re-run once CodeQL analyses the repo."
   body="$(jq '.rules |= map(select(.type != "code_scanning"))' <<<"$body")"
 fi
 
@@ -40,14 +60,3 @@ else
   gh api -X POST "repos/$repo/rulesets" --input - <<<"$body" >/dev/null
   echo "Created ruleset $name on $repo"
 fi
-
-gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON'
-{"allow_merge_commit": true, "allow_squash_merge": false, "allow_rebase_merge": false, "delete_branch_on_merge": true}
-JSON
-gh api -X PUT "repos/$repo/actions/permissions/workflow" --input - >/dev/null <<'JSON'
-{"default_workflow_permissions": "read", "can_approve_pull_request_reviews": false}
-JSON
-gh api -X PUT "repos/$repo/actions/permissions" --input - >/dev/null <<'JSON'
-{"enabled": true, "sha_pinning_required": true}
-JSON
-echo "Applied merge and Actions settings to $repo"

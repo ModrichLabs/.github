@@ -13,12 +13,15 @@ and Actions settings from the spec, applied by `scripts/apply` from this repo.
   the `code_scanning` rule included. The script removes that rule when CodeQL
   default setup reports no languages.
 - `scripts/apply OWNER/REPO`: Bash, `set -euo pipefail`, uses `gh api` and `jq`.
-  Steps: refuse unless `visibility == "public"`; read default setup languages;
-  build the body; find the ruleset (`--paginate`, name `default-branch`,
-  `source_type == "Repository"`); PUT or POST; PATCH merge settings; PUT
-  Actions workflow permissions; PUT `sha_pinning_required`.
-- `test/apply.bats`: bats tests with a fake `gh` on `PATH` that logs each call
-  and returns canned JSON from `test/fixtures/`.
+  Steps: refuse unless `visibility == "public"` and not a fork; PATCH merge
+  settings; PUT workflow token permissions; read the Actions policy and send it
+  back with `sha_pinning_required: true` (skipped when Actions stay off); keep
+  `code_scanning` only when default setup shows `configured` with languages;
+  find the ruleset (`--paginate`, name `default-branch`,
+  `source_type == "Repository"`); PUT or POST. Settings go before the ruleset so
+  a partial run never leaves no working merge method.
+- `test/apply.bats`: bats tests with a fake `gh` (`test/bin/gh`) on `PATH` that
+  logs each call; each test writes its canned JSON into `$BATS_TEST_TMPDIR`.
 - Every repo, this one included, gets `.github/workflows/ci.yml` ending in a
   `ci` job (`if: always()`, fails unless every `needs.*.result` equals
   `success`), actions pinned by full SHA, `permissions: contents: read`, no
@@ -27,13 +30,14 @@ and Actions settings from the spec, applied by `scripts/apply` from this repo.
 Work happens in worktrees under each repo's `.claude/worktrees/` (excluded
 through `.git/info/exclude`). The owner merges every PR.
 
-## Where we are (resume here)
+## Progress (resume here)
 
-Plan approved 2026-12-04. Tasks 1.1 to 1.6 done: 11 bats tests pass,
-ShellCheck and actionlint clean. Next: task 1.7 (review and PR).
+Plan approved 2026-12-04. Tasks 1.1 to 1.6 done. `/code-review medium` found
+2 important issues and 6 nits; all fixed, 15 bats tests pass, ShellCheck
+(including the bats file) and actionlint clean. Next: open the PR (task 1.7).
 
 Unverified until the pilot (task 2): that `PUT actions/permissions` accepts
-`sha_pinning_required` and leaves `allowed_actions` as it was.
+`sha_pinning_required`.
 
 ## Tasks
 
@@ -103,5 +107,5 @@ Unverified until the pilot (task 2): that `PUT actions/permissions` accepts
 
 ### 6. Finish
 
-- [ ] 6.1 Update this plan's "Where we are" and tick boxes; record any rule the
+- [ ] 6.1 Update this plan's "Progress" section and tick boxes; record any rule the
       rollout changed in the spec through a PR.
