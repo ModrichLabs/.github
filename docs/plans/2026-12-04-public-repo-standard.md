@@ -32,12 +32,18 @@ through `.git/info/exclude`). The owner merges every PR.
 
 ## Progress (resume here)
 
-Plan approved 2026-12-04. Tasks 1.1 to 1.6 done. `/code-review medium` found
-2 important issues and 6 nits; all fixed, 15 bats tests pass, ShellCheck
-(including the bats file) and actionlint clean. Next: open the PR (task 1.7).
+2026-12-04: PR #1 merged (stage 1 done). Pilot on `ModrichLabs/.github`:
+task 2.1 done. Next: task 2.2, run `scripts/apply ModrichLabs/.github`, which
+waits on the owner's go-ahead.
 
-Unverified until the pilot (task 2): that `PUT actions/permissions` accepts
-`sha_pinning_required`.
+Pilot findings so far:
+- Workflow files alone did NOT make CodeQL default setup scan `actions`: it
+  stayed `configured` with `languages: []`. Fixed with
+  `gh api -X PATCH repos/OWNER/REPO/code-scanning/default-setup -f state=configured -f 'languages[]=actions'`;
+  first analysis succeeded with 0 alerts. `STANDARD.md` step 2 needs this
+  correction (task 2.4); the other two repos need the same step.
+- Still unverified: that `PUT actions/permissions` accepts
+  `sha_pinning_required` (task 2.2 tests it).
 
 ## Tasks
 
@@ -62,12 +68,12 @@ Unverified until the pilot (task 2): that `PUT actions/permissions` accepts
       link to GitHub's signing docs, the cherry-pick route for unsigned work).
 - [x] 1.6 Add `.github/workflows/ci.yml` here: jobs `lint` (actionlint,
       shellcheck), `test` (bats), `validate` (`jq` on the ruleset), then `ci`.
-- [ ] 1.7 Run the full checks locally, `/code-review medium`, fix findings, open
+- [x] 1.7 Run the full checks locally, `/code-review medium`, fix findings, open
       the PR. Owner merges.
 
 ### 2. Apply to `ModrichLabs/.github` (pilot)
 
-- [ ] 2.1 Confirm `ci` reported on the merged PR; check
+- [x] 2.1 Confirm `ci` reported on the merged PR; check
       `gh api repos/ModrichLabs/.github/code-scanning/default-setup` (expect
       `actions`, or enable default setup first:
       `gh api -X PATCH .../code-scanning/default-setup -f state=configured`).
