@@ -94,8 +94,9 @@ approves this plan.
 
 ### 5. `CodeCheck` (a fork of `Commonwealth-Bank-of-Australia/CodeCheck`)
 
-- [ ] 5.1 Pending the owner's decision on whether the standard covers this
-      fork and how.
+- [x] 5.1 Decided 2026-12-04: forks stay out of the standard. `STANDARD.md`
+      (task 1.4) lists forks as exempt and gives the reason; `scripts/apply`
+      refuses a repo whose `fork` equals `true` (add a test in task 1.2).
 
 ### 6. Finish
 

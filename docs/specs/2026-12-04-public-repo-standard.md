@@ -14,10 +14,13 @@ already lack write access.
 
 ## Scope
 
-In: the three public repos (`codecheck-sandbox`, `CodeCheck`,
-`obsidian-timekeep-dataview-report`) and any public repo created later.
-Out: private repos, organisation-level rulesets (they need a paid plan),
-drift reporting, auto-merge.
+In: public repos ModrichLabs owns outright (`.github`, `codecheck-sandbox`,
+`obsidian-timekeep-dataview-report`) and any created later.
+Out: private repos; forks such as `CodeCheck` (a fork of
+`Commonwealth-Bank-of-Australia/CodeCheck`), because the rules would turn every
+upstream sync into a PR and block unsigned upstream commits (decided
+2026-12-04); organisation-level rulesets (they need a paid plan); drift
+reporting; auto-merge.
 
 ## Decisions
 
