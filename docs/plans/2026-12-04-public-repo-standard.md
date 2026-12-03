@@ -29,23 +29,26 @@ through `.git/info/exclude`). The owner merges every PR.
 
 ## Where we are (resume here)
 
-Spec approved and committed on `docs/spec-public-repo-standard`. Next: owner
-approves this plan.
+Plan approved 2026-12-04. Tasks 1.1 to 1.3 done: 11 bats tests pass,
+ShellCheck clean. Next: task 1.4 (`STANDARD.md`).
+
+Unverified until the pilot (task 2): that `PUT actions/permissions` accepts
+`sha_pinning_required` and leaves `allowed_actions` as it was.
 
 ## Tasks
 
 ### 1. Standard repo contents (branch `docs/spec-public-repo-standard`, continue on it)
 
-- [ ] 1.1 Add `rulesets/default-branch.json` matching the spec table exactly.
+- [x] 1.1 Add `rulesets/default-branch.json` matching the spec table exactly.
       Check: `jq -e '.rules | length == 6' rulesets/default-branch.json`.
-- [ ] 1.2 Write `test/apply.bats` first, covering: private repo refused (no
+- [x] 1.2 Write `test/apply.bats` first, covering: private repo refused (no
       write calls made); no CodeQL languages drops `code_scanning` and warns;
       CodeQL languages keep it; no existing ruleset POSTs; existing ruleset
       (on page 2 of results) PUTs to its id; a same-named ruleset with
       `source_type` "Organization" gets ignored; merge, Actions and SHA-pinning
       settings sent with the spec's values. Run
-      `mise exec bats@<current> -- bats test/` and watch each fail.
-- [ ] 1.3 Write `scripts/apply` until the tests pass; then
+      `mise exec -- bats test/` (versions pinned in `mise.toml`) and watch each fail.
+- [x] 1.3 Write `scripts/apply` until the tests pass; then
       `mise exec shellcheck@0.11.0 -- shellcheck scripts/apply`.
 - [ ] 1.4 Write `STANDARD.md`: each rule and its reason, the `ci` job pattern
       (with a copyable skeleton), rollout order, break-glass steps, the token

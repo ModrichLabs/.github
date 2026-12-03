@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Apply the ModrichLabs public repository standard to one repo: the
+# default-branch ruleset, merge settings and Actions settings. Re-running it
+# brings a repo back to the standard. See STANDARD.md.
+#
+# Usage: scripts/apply OWNER/REPO
+# Needs: gh (classic token with repo scope, or fine-grained with
+# Administration: write and Metadata: read) and jq.
+set -euo pipefail
+
+die() { echo "apply: $*" >&2; exit 1; }
+warn() { echo "apply: warning: $*" >&2; }
+
+if (($# != 1)) || [[ ! "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+  echo "usage: scripts/apply OWNER/REPO" >&2
+  exit 2
+fi
+repo="$1"
+ruleset_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/rulesets/default-branch.json"
+name="$(jq -r .name "$ruleset_file")"
+
+info="$(gh api "repos/$repo")"
+[[ "$(jq -r .visibility <<<"$info")" == public ]] || die "$repo is not public; the standard covers public repos only"
+[[ "$(jq -r .fork <<<"$info")" == false ]] || die "$repo is a fork; forks stay out of the standard"
+
+body="$(cat "$ruleset_file")"
+languages="$(gh api "repos/$repo/code-scanning/default-setup" | jq '.languages // [] | length')"
+if ((languages == 0)); then
+  warn "CodeQL default setup reports no languages for $repo; leaving out the code_scanning rule. Re-run once CodeQL analyses the repo."
+  body="$(jq '.rules |= map(select(.type != "code_scanning"))' <<<"$body")"
+fi
+
+id="$(gh api --paginate "repos/$repo/rulesets" |
+  jq -s --arg name "$name" \
+    '[add[] | select(.name == $name and .source_type == "Repository") | .id] | first // empty')"
+if [[ -n "$id" ]]; then
+  gh api -X PUT "repos/$repo/rulesets/$id" --input - <<<"$body" >/dev/null
+  echo "Updated ruleset $name ($id) on $repo"
+else
+  gh api -X POST "repos/$repo/rulesets" --input - <<<"$body" >/dev/null
+  echo "Created ruleset $name on $repo"
+fi
+
+gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON'
+{"allow_merge_commit": true, "allow_squash_merge": false, "allow_rebase_merge": false, "delete_branch_on_merge": true}
+JSON
+gh api -X PUT "repos/$repo/actions/permissions/workflow" --input - >/dev/null <<'JSON'
+{"default_workflow_permissions": "read", "can_approve_pull_request_reviews": false}
+JSON
+gh api -X PUT "repos/$repo/actions/permissions" --input - >/dev/null <<'JSON'
+{"enabled": true, "sha_pinning_required": true}
+JSON
+echo "Applied merge and Actions settings to $repo"
