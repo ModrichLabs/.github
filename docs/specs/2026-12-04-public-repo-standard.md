@@ -61,7 +61,7 @@ enforcement `active`, empty bypass list.
 Repo settings applied alongside: merge commits on, squash off, rebase off,
 delete head branches after merge. Actions settings: default `GITHUB_TOKEN`
 permissions `read`, workflows may not approve PRs (both already set on all
-three repos; the script keeps new repos in line), and actions must be pinned by
+three repos; the script keeps new repos in line), and workflows must pin actions by
 full commit SHA (`sha_pinning_required`), which enforces rollout step 1.
 
 ## The `.github` repo

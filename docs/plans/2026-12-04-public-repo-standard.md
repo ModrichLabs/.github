@@ -29,8 +29,8 @@ through `.git/info/exclude`). The owner merges every PR.
 
 ## Where we are (resume here)
 
-Plan approved 2026-12-04. Tasks 1.1 to 1.3 done: 11 bats tests pass,
-ShellCheck clean. Next: task 1.4 (`STANDARD.md`).
+Plan approved 2026-12-04. Tasks 1.1 to 1.6 done: 11 bats tests pass,
+ShellCheck and actionlint clean. Next: task 1.7 (review and PR).
 
 Unverified until the pilot (task 2): that `PUT actions/permissions` accepts
 `sha_pinning_required` and leaves `allowed_actions` as it was.
@@ -50,13 +50,13 @@ Unverified until the pilot (task 2): that `PUT actions/permissions` accepts
       `mise exec -- bats test/` (versions pinned in `mise.toml`) and watch each fail.
 - [x] 1.3 Write `scripts/apply` until the tests pass; then
       `mise exec shellcheck@0.11.0 -- shellcheck scripts/apply`.
-- [ ] 1.4 Write `STANDARD.md`: each rule and its reason, the `ci` job pattern
+- [x] 1.4 Write `STANDARD.md`: each rule and its reason, the `ci` job pattern
       (with a copyable skeleton), rollout order, break-glass steps, the token
       decision stated plainly, the bot-commit rule.
-- [ ] 1.5 Write `README.md` (what the repo holds, how to run `scripts/apply`)
+- [x] 1.5 Write `README.md` (what the repo holds, how to run `scripts/apply`)
       and `CONTRIBUTING.md` (default guide: PRs only, signed commits with a
       link to GitHub's signing docs, the cherry-pick route for unsigned work).
-- [ ] 1.6 Add `.github/workflows/ci.yml` here: jobs `lint` (actionlint,
+- [x] 1.6 Add `.github/workflows/ci.yml` here: jobs `lint` (actionlint,
       shellcheck), `test` (bats), `validate` (`jq` on the ruleset), then `ci`.
 - [ ] 1.7 Run the full checks locally, `/code-review medium`, fix findings, open
       the PR. Owner merges.
