@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Fake gh for the bats tests. Handles only `gh api`. Logs each call as
+# "METHOD PATH BODY" to $GH_LOG and answers GETs from $FIXTURES, where
+# repos/o/r/rulesets maps to GET_repos_o_r_rulesets.json. A missing GET
+# fixture fails like a 404; writes answer {"id":1}.
+set -euo pipefail
+[[ "${1:-}" == "api" ]] || { echo "fake gh: only 'api' supported" >&2; exit 2; }
+shift
+method=GET path="" body="" paginate=""
+while (($#)); do
+  case "$1" in
+    -X|--method) method="$2"; shift 2 ;;
+    --input) [[ "$2" == "-" ]] && body="$(jq -c . 2>/dev/null || true)"; shift 2 ;;
+    --paginate) paginate=1; shift ;;
+    -*) echo "fake gh: unexpected flag $1" >&2; exit 2 ;;
+    *) path="$1"; shift ;;
+  esac
+done
+echo "$method $path${paginate:+ (paginate)} $body" >>"$GH_LOG"
+if [[ "$method" == GET ]]; then
+  f="$FIXTURES/GET_${path//\//_}.json"
+  [[ -f "$f" ]] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+  cat "$f"
+else
+  echo '{"id":1}'
+fi
